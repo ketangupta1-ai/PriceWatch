@@ -36,7 +36,11 @@ def _start_session(db: Session, response: Response, request: Request, user: User
     expires = utcnow() + timedelta(days=SESSION_DAYS)
     db.add(LoginSession(token_hash=digest, user_id=user.id, expires_at=expires))
     response.set_cookie(
-        COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax",
+        COOKIE,
+        token,
+        max_age=SESSION_DAYS * 86400,
+        httponly=True,
+        samesite="lax",
         secure=request.app.state.settings.app_url.startswith("https://"),
     )
 
@@ -46,8 +50,11 @@ def _email_link(db, request, tasks: BackgroundTasks, user: User, purpose: str) -
     token, digest = new_token()
     db.execute(delete(EmailToken).where(EmailToken.user_id == user.id, EmailToken.purpose == purpose))
     hours = 24 if purpose == "verify" else 1
-    db.add(EmailToken(token_hash=digest, user_id=user.id, purpose=purpose,
-                      expires_at=utcnow() + timedelta(hours=hours)))
+    db.add(
+        EmailToken(
+            token_hash=digest, user_id=user.id, purpose=purpose, expires_at=utcnow() + timedelta(hours=hours)
+        )
+    )
     subject = "Confirm your email" if purpose == "verify" else "Reset your password"
     link = f"{settings.app_url.rstrip('/')}/{purpose}?token={token}"
     body = f"{subject} for Price Tracker:\n\n{link}\n\nThe link works for {hours} hour(s)."
@@ -64,8 +71,13 @@ def _use_token(db: Session, token: str, purpose: str) -> User:
 
 
 @router.post("/register", status_code=201)
-def register(body: Registration, request: Request, response: Response,
-             tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def register(
+    body: Registration,
+    request: Request,
+    response: Response,
+    tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     if not request.app.state.settings.allow_registration:
         raise HTTPException(403, "Registration is closed.")
     _limit(request, "register", 10, 3600)
@@ -74,7 +86,7 @@ def register(body: Registration, request: Request, response: Response,
     try:
         db.flush()
     except IntegrityError:
-        raise HTTPException(409, "An account with this email already exists.")
+        raise HTTPException(409, "An account with this email already exists.") from None
     _email_link(db, request, tasks, user, "verify")
     _start_session(db, response, request, user)
     db.commit()
@@ -115,8 +127,12 @@ def verify(body: TokenOnly, db: Session = Depends(get_db)):
 
 
 @router.post("/resend")
-def resend(request: Request, tasks: BackgroundTasks,
-           user: User = Depends(current_user), db: Session = Depends(get_db)):
+def resend(
+    request: Request,
+    tasks: BackgroundTasks,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     _limit(request, f"resend:{user.id}", 3, 3600)
     if not user.verified:
         _email_link(db, request, tasks, user, "verify")

@@ -37,16 +37,24 @@ def migrate(database_url: str) -> None:
 
 def build_scheduler(service: TrackerService, scheduler) -> None:
     """Every minute, check the products that are due."""
+
     def cleanup() -> None:
         with service.sessions.begin() as db:
             db.execute(delete(LoginSession).where(LoginSession.expires_at < utcnow()))
             db.execute(delete(EmailToken).where(EmailToken.expires_at < utcnow()))
 
     options = {"max_instances": 1, "coalesce": True, "misfire_grace_time": None}
-    scheduler.add_job(backup, "interval", hours=24, args=[service.settings.database_url],
-                      next_run_time=datetime.now().astimezone(), **options)
-    scheduler.add_job(service.run_due_checks, "interval", minutes=1,
-                      next_run_time=datetime.now().astimezone(), **options)
+    scheduler.add_job(
+        backup,
+        "interval",
+        hours=24,
+        args=[service.settings.database_url],
+        next_run_time=datetime.now().astimezone(),
+        **options,
+    )
+    scheduler.add_job(
+        service.run_due_checks, "interval", minutes=1, next_run_time=datetime.now().astimezone(), **options
+    )
     scheduler.add_job(cleanup, "interval", hours=6, **options)
 
 
@@ -71,8 +79,13 @@ def create_app(settings: Settings | None = None, fetcher=None) -> FastAPI:
             scheduler.shutdown(wait=False)
         engine.dispose()
 
-    app = FastAPI(title="Price Tracker", lifespan=lifespan, docs_url="/api/docs",
-                  redoc_url=None, openapi_url="/api/openapi.json")
+    app = FastAPI(
+        title="Price Tracker",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
     app.state.settings = settings
     app.state.sessions = sessions
     app.state.service = service

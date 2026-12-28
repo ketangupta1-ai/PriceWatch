@@ -71,6 +71,7 @@ def test_due_checks_record_errors(app, client, shop):
     pid = add(client)
     with app.state.sessions.begin() as db:
         from app.db import Product, utcnow
+
         db.get(Product, pid).next_check_at = utcnow()
     shop.broken = True
     assert app.state.service.run_due_checks() == 1

@@ -1,9 +1,11 @@
+import os
 import re
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -53,13 +55,25 @@ def outbox(monkeypatch):
 
 
 @pytest.fixture
-def app(tmp_path, shop, outbox):
-    settings = Settings(
-        _env_file=None,
-        database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
-        run_scheduler=False,
-    )
-    return create_app(settings, fetcher=shop)
+def database_url(tmp_path):
+    """A fresh SQLite file, or an emptied PostgreSQL database when TEST_DATABASE_URL is set."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        return f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE"))
+        connection.execute(text("CREATE SCHEMA public"))
+    engine.dispose()
+    return url
+
+
+@pytest.fixture
+def app(database_url, shop, outbox):
+    settings = Settings(_env_file=None, database_url=database_url, run_scheduler=False)
+    application = create_app(settings, fetcher=shop)
+    yield application
+    application.state.sessions.kw["bind"].dispose()  # PostgreSQL has a connection limit
 
 
 def new_client(app):

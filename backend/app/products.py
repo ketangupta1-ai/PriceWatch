@@ -22,7 +22,7 @@ def _target(text: str) -> int | None:
     try:
         return parse_price(text)
     except ValueError:
-        raise HTTPException(422, "Enter the target price as a number above zero.")
+        raise HTTPException(422, "Enter the target price as a number above zero.") from None
 
 
 def _owned(db: Session, user: User, product_id: int) -> Product:
@@ -35,7 +35,10 @@ def _owned(db: Session, user: User, product_id: int) -> Product:
 def _summary(product: Product, stats: dict) -> dict:
     current = product.last_price_cents
     found = stats.get(product.id) or {
-        "first": current, "lowest": current, "highest": current, "trend": [current],
+        "first": current,
+        "lowest": current,
+        "highest": current,
+        "trend": [current],
     }
     return {
         "id": product.id,
@@ -65,12 +68,12 @@ def _stats(db: Session, *filters) -> dict:
         select(
             PricePoint.product_id,
             PricePoint.price_cents,
-            func.row_number().over(
-                order_by=(PricePoint.checked_at, PricePoint.id), **by_product
-            ).label("oldest"),
-            func.row_number().over(
-                order_by=(PricePoint.checked_at.desc(), PricePoint.id.desc()), **by_product
-            ).label("newest"),
+            func.row_number()
+            .over(order_by=(PricePoint.checked_at, PricePoint.id), **by_product)
+            .label("oldest"),
+            func.row_number()
+            .over(order_by=(PricePoint.checked_at.desc(), PricePoint.id.desc()), **by_product)
+            .label("newest"),
             func.min(PricePoint.price_cents).over(**by_product).label("lowest"),
             func.max(PricePoint.price_cents).over(**by_product).label("highest"),
         )
@@ -85,9 +88,7 @@ def _stats(db: Session, *filters) -> dict:
     )
     stats: dict[int, dict] = {}
     for row in rows:
-        found = stats.setdefault(
-            row.product_id, {"lowest": row.lowest, "highest": row.highest, "trend": []}
-        )
+        found = stats.setdefault(row.product_id, {"lowest": row.lowest, "highest": row.highest, "trend": []})
         if row.oldest == 1:
             found["first"] = row.price_cents
         if row.newest <= 30:
@@ -97,9 +98,14 @@ def _stats(db: Session, *filters) -> dict:
 
 def _alert(alert: Alert, product: Product) -> dict:
     return {
-        "id": alert.id, "product_id": product.id, "name": product.name,
-        "currency": product.currency, "old": alert.old_cents, "new": alert.new_cents,
-        "status": alert.status, "created_at": alert.created_at,
+        "id": alert.id,
+        "product_id": product.id,
+        "name": product.name,
+        "currency": product.currency,
+        "old": alert.old_cents,
+        "new": alert.new_cents,
+        "status": alert.status,
+        "created_at": alert.created_at,
     }
 
 
@@ -116,7 +122,8 @@ def _alerts(db: Session, user: User, *filters, limit: int = 50) -> list[dict]:
 
 def _products(db: Session, user: User) -> list[Product]:
     query = (
-        select(Product).where(Product.user_id == user.id)
+        select(Product)
+        .where(Product.user_id == user.id)
         .order_by(Product.created_at.desc(), Product.id.desc())
     )
     return list(db.scalars(query))
@@ -140,16 +147,17 @@ def overview(user: User = Depends(current_user), db: Session = Depends(get_db)):
             savings[product.currency] = savings.get(product.currency, 0) + saved
     week = utcnow() - timedelta(days=7)
     this_week = db.scalar(
-        select(func.count()).select_from(Alert)
+        select(func.count())
+        .select_from(Alert)
         .join(Product, Product.id == Alert.product_id)
         .where(Product.user_id == user.id, Alert.created_at >= week)
     )
     return {
         "tracked": len(products),
         "at_target": sum(
-            1 for p in products
-            if p.target_cents is not None and p.last_price_cents <= p.target_cents
-            and not p.out_of_stock
+            1
+            for p in products
+            if p.target_cents is not None and p.last_price_cents <= p.target_cents and not p.out_of_stock
         ),
         "alerts_this_week": this_week,
         "failing": sum(1 for p in products if p.last_error),
@@ -167,7 +175,7 @@ def add_product(body: NewProduct, request: Request, user: User = Depends(current
             user.id, body.url, body.selector, _target(body.target), body.name
         )
     except (ProductError, ScrapeError) as error:
-        raise HTTPException(422, str(error))
+        raise HTTPException(422, str(error)) from error
     return {"id": product_id}
 
 
@@ -182,8 +190,13 @@ def get_product(product_id: int, user: User = Depends(current_user), db: Session
 
 
 @router.patch("/products/{product_id}")
-def change_product(product_id: int, body: ProductChange, request: Request,
-                   user: User = Depends(current_user), db: Session = Depends(get_db)):
+def change_product(
+    product_id: int,
+    body: ProductChange,
+    request: Request,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     product = _owned(db, user, product_id)
     selector = body.selector.strip() if body.selector is not None else None
     if selector is not None and selector != product.selector:
@@ -195,7 +208,7 @@ def change_product(product_id: int, body: ProductChange, request: Request,
         try:
             request.app.state.service.change_selector(product_id, selector)
         except ScrapeError as error:
-            raise HTTPException(422, str(error))
+            raise HTTPException(422, str(error)) from error
         product = _owned(db, user, product_id)
         db.refresh(product)
     if body.name is not None:
@@ -211,15 +224,15 @@ def change_product(product_id: int, body: ProductChange, request: Request,
 
 
 @router.delete("/products/{product_id}", status_code=204)
-def delete_product(product_id: int, user: User = Depends(current_user),
-                   db: Session = Depends(get_db)):
+def delete_product(product_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     db.delete(_owned(db, user, product_id))
     db.commit()
 
 
 @router.post("/products/{product_id}/check")
-def check_product(product_id: int, request: Request,
-                  user: User = Depends(current_user), db: Session = Depends(get_db)):
+def check_product(
+    product_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     _owned(db, user, product_id)
     db.close()
     if not request.app.state.limiter.allow(f"check:{product_id}", 1, 30):
@@ -227,5 +240,5 @@ def check_product(product_id: int, request: Request,
     try:
         status = request.app.state.service.check(product_id)
     except (ProductError, ScrapeError) as error:
-        raise HTTPException(422, str(error))
+        raise HTTPException(422, str(error)) from error
     return {"alert": status}

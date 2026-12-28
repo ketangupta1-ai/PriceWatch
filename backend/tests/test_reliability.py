@@ -14,8 +14,10 @@ def product(app, pid):
 
 
 def test_availability_is_read_from_the_page():
-    page = ('<script type="application/ld+json">{"@type":"Product","offers":{"@type":"Offer",'
-            '"price":"10","availability":"https://schema.org/%s"}}</script>')
+    page = (
+        '<script type="application/ld+json">{"@type":"Product","offers":{"@type":"Offer",'
+        '"price":"10","availability":"https://schema.org/%s"}}</script>'
+    )
     assert parse_product(page % "InStock", "https://s.example/a").in_stock
     assert not parse_product(page % "OutOfStock", "https://s.example/a").in_stock
     meta = '<meta property="product:availability" content="out of stock"><b class="p">10</b>'
@@ -86,7 +88,10 @@ def test_edit_name_and_selector(app, client, shop, outbox):
     assert other.patch(url, json={"name": "x"}).status_code == 404
 
 
-def test_backup_copies_the_database(app, client, tmp_path):
+def test_backup_copies_the_database(app, client, database_url):
     add(client)
-    path = backup(f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
+    if not database_url.startswith("sqlite"):
+        assert backup(database_url) is None
+        return
+    path = backup(database_url)
     assert path.is_file() and path.parent.name == "backups"

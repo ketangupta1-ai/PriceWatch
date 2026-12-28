@@ -1,10 +1,18 @@
 """Database engine and tables. SQLite by default, PostgreSQL through DATABASE_URL."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import (
-    BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, event, false,
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    event,
+    false,
 )
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
@@ -12,7 +20,7 @@ from sqlalchemy.types import TypeDecorator
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class UTCDateTime(TypeDecorator):
@@ -23,7 +31,7 @@ class UTCDateTime(TypeDecorator):
 
     def process_result_value(self, value, dialect):
         if value is not None and value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
+            value = value.replace(tzinfo=UTC)
         return value
 
 
@@ -84,7 +92,8 @@ class Product(Base):
 
     user: Mapped[User] = relationship()
     points: Mapped[list["PricePoint"]] = relationship(
-        order_by="PricePoint.checked_at, PricePoint.id", cascade="all, delete-orphan",
+        order_by="PricePoint.checked_at, PricePoint.id",
+        cascade="all, delete-orphan",
         passive_deletes=True,
     )
 
@@ -113,14 +122,17 @@ def make_engine(url: str) -> Engine:
     if sqlite and parsed.database:
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(
-        url, pool_pre_ping=True,
+        url,
+        pool_pre_ping=True,
         connect_args={"check_same_thread": False, "timeout": 30} if sqlite else {},
     )
     if sqlite:
+
         @event.listens_for(engine, "connect")
         def configure(connection, _record):
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute("PRAGMA journal_mode=WAL")
+
     return engine
 
 

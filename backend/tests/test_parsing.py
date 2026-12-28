@@ -40,7 +40,7 @@ def test_books_toscrape_preset():
     html = (
         '<div class="product_main"><h1>A Book</h1><p class="price_color">£51.77</p></div>'
         '<p class="price_color">£1.00</p>'
-    ).encode("utf-8")
+    ).encode()
     product = parse_product(html, "https://books.toscrape.com/catalogue/a/index.html")
     assert (product.name, product.price_cents, product.currency) == ("A Book", 5177, "GBP")
 
@@ -82,8 +82,10 @@ def test_call_for_price_is_not_read_from_hidden_data():
 
 
 def test_description_is_read_as_plain_text():
-    ld = ('<script type="application/ld+json">{"@graph":[{"@type":"Product",'
-          '"description":"<p>Fast   <b>SSD</b></p>","offers":{"@type":"Offer","price":"10"}}]}</script>')
+    ld = (
+        '<script type="application/ld+json">{"@graph":[{"@type":"Product",'
+        '"description":"<p>Fast   <b>SSD</b></p>","offers":{"@type":"Offer","price":"10"}}]}</script>'
+    )
     assert parse_product(ld, "https://s.example/a").description == "Fast SSD"
     meta = '<meta name="description" content="A good chair"><b class="p">10</b>'
     assert parse_product(meta, "https://s.example/a", ".p").description == "A good chair"

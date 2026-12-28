@@ -50,9 +50,7 @@ class TrackerService:
         with self.sessions() as db:
             owned = select(func.count()).select_from(Product).where(Product.user_id == user_id)
             if db.scalar(owned) >= self.settings.max_products_per_user:
-                raise ProductError(
-                    f"you can track up to {self.settings.max_products_per_user} products"
-                )
+                raise ProductError(f"you can track up to {self.settings.max_products_per_user} products")
             if db.scalar(select(Product.id).where(Product.user_id == user_id, Product.url == url)):
                 raise ProductError("you are already tracking this URL")
         # No database transaction is open while the page downloads.
@@ -78,8 +76,9 @@ class TrackerService:
         except IntegrityError as error:
             raise ProductError("you are already tracking this URL") from error
         if target is not None and found.price_cents <= target:
-            self.apply_price(product.id, found.price_cents, found.currency, add_point=False,
-                             in_stock=found.in_stock)
+            self.apply_price(
+                product.id, found.price_cents, found.currency, add_point=False, in_stock=found.in_stock
+            )
         return product.id
 
     def check(self, product_id: int) -> str:
@@ -97,8 +96,12 @@ class TrackerService:
         try:
             found = parse_product(self.fetcher.fetch(url), url, selector)
             return self.apply_price(
-                product_id, found.price_cents, found.currency, found.image_url,
-                in_stock=found.in_stock, description=found.description,
+                product_id,
+                found.price_cents,
+                found.currency,
+                found.image_url,
+                in_stock=found.in_stock,
+                description=found.description,
             )
         except ScrapeError as error:
             self._record_failure(product_id, str(error))
@@ -122,26 +125,34 @@ class TrackerService:
             product.last_checked_at = utcnow()
             product.next_check_at = utcnow() + wait
             user = db.get(User, product.user_id)
-            tell = (
-                product.fail_count >= FAILURES_BEFORE_MAIL
-                and not product.failure_mailed and user.verified
-            )
+            tell = product.fail_count >= FAILURES_BEFORE_MAIL and not product.failure_mailed and user.verified
             name, url, email = product.name, product.url, user.email
         if not tell:
             return
-        body = "\n".join([
-            name, "",
-            f"We could not read the price {FAILURES_BEFORE_MAIL} times in a row.",
-            f"Reason: {message}", "",
-            "We will keep trying, less often. Open the page to see if it has moved:", url,
-        ])
+        body = "\n".join(
+            [
+                name,
+                "",
+                f"We could not read the price {FAILURES_BEFORE_MAIL} times in a row.",
+                f"Reason: {message}",
+                "",
+                "We will keep trying, less often. Open the page to see if it has moved:",
+                url,
+            ]
+        )
         if mail.send(self.settings, email, f"Cannot check the price: {name}", body) != "failed":
             with self.sessions.begin() as db:
                 db.execute(update(Product).where(Product.id == product_id).values(failure_mailed=True))
 
     def apply_price(
-        self, product_id: int, price: int, currency: str, image_url: str = "", add_point: bool = True,
-        in_stock: bool = True, description: str = "",
+        self,
+        product_id: int,
+        price: int,
+        currency: str,
+        image_url: str = "",
+        add_point: bool = True,
+        in_stock: bool = True,
+        description: str = "",
     ) -> str:
         for _ in range(3):  # retry if another process changed the product meanwhile
             with self.sessions.begin() as db:
@@ -157,22 +168,26 @@ class TrackerService:
                     previous = None
                 currency = currency or product.currency
 
-                healthy = dict(
-                    currency=currency,
-                    image_url=image_url or product.image_url,
-                    description=description or product.description,
-                    last_checked_at=utcnow(),
-                    next_check_at=self._next_check(),
-                    last_error="",
-                    fail_count=0,
-                    failure_mailed=False,
-                    out_of_stock=not in_stock,
-                    version=product.version + 1,
-                )
+                healthy = {
+                    "currency": currency,
+                    "image_url": image_url or product.image_url,
+                    "description": description or product.description,
+                    "last_checked_at": utcnow(),
+                    "next_check_at": self._next_check(),
+                    "last_error": "",
+                    "fail_count": 0,
+                    "failure_mailed": False,
+                    "out_of_stock": not in_stock,
+                    "version": product.version + 1,
+                }
                 # Keep the last price that could be bought: no alert, no history point.
                 held = None if in_stock else "out_of_stock"
-                if (in_stock and previous and price < previous * (1 - BIG_DROP)
-                        and price != product.pending_cents):
+                if (
+                    in_stock
+                    and previous
+                    and price < previous * (1 - BIG_DROP)
+                    and price != product.pending_cents
+                ):
                     held = "confirming"
                     healthy["next_check_at"] = utcnow() + CONFIRM_AFTER
                 if held:
@@ -247,9 +262,7 @@ class TrackerService:
         lines = [name, "", f"Current price: {price}"]
         if old is not None and old > new:
             lines.append(f"Previous price: {format_price(old, currency)}")
-            lines.append(
-                f"You save: {format_price(old - new, currency)} ({(old - new) * 100 / old:.1f}%)"
-            )
+            lines.append(f"You save: {format_price(old - new, currency)} ({(old - new) * 100 / old:.1f}%)")
         if target is not None:
             lines.append(f"Your target: {format_price(target, currency)}")
         lines += ["", url]

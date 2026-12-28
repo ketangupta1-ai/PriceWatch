@@ -40,13 +40,13 @@ def parse_price(text: str) -> int:
         position = max(last_dot, last_comma)
         # A single separator followed by 1 or 2 digits is a decimal point;
         # otherwise it groups thousands.
-        if position >= 0 and number.count(number[position]) == 1:
-            if len(number) - position - 1 in (1, 2):
-                decimal_at = position
+        single = position >= 0 and number.count(number[position]) == 1
+        if single and len(number) - position - 1 in (1, 2):
+            decimal_at = position
 
     if decimal_at >= 0:
         whole = re.sub(r"[.,]", "", number[:decimal_at])
-        number = f"{whole}.{number[decimal_at + 1:]}"
+        number = f"{whole}.{number[decimal_at + 1 :]}"
     else:
         number = re.sub(r"[.,]", "", number)
 

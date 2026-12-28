@@ -29,8 +29,14 @@ ROBOTS_CACHE_SECONDS = 3600
 SITE_PRESETS = {
     "books.toscrape.com": (".product_main .price_color", ".product_main h1"),
     # "Call for Price" pages carry a hidden figure the store does not offer: read only what is shown.
-    "www.theitdepot.com": (".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price", "h1"),
-    "theitdepot.com": (".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price", "h1"),
+    "www.theitdepot.com": (
+        ".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price",
+        "h1",
+    ),
+    "theitdepot.com": (
+        ".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price",
+        "h1",
+    ),
     # Shows prices without GST.
     "www.electronicscomp.com": ("#price_old", "h1"),
     "electronicscomp.com": ("#price_old", "h1"),
@@ -111,9 +117,7 @@ class Fetcher:
         if wait > 0:
             time.sleep(wait)
         try:
-            return self.session.get(
-                url, timeout=TIMEOUT_SECONDS, allow_redirects=False, stream=True
-            )
+            return self.session.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=False, stream=True)
         except BlockedAddress as error:
             raise ScrapeError(str(error)) from error
         except requests.RequestException as error:
