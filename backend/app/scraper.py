@@ -29,16 +29,12 @@ ROBOTS_CACHE_SECONDS = 3600
 SITE_PRESETS = {
     "books.toscrape.com": (".product_main .price_color", ".product_main h1"),
     # "Call for Price" pages carry a hidden figure the store does not offer: read only what is shown.
-    "www.theitdepot.com": (
-        ".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price",
-        "h1",
-    ),
     "theitdepot.com": (
-        ".product-details .product-price-group .product-price-new, .product-details .product-price-group .product-price",
+        ".product-details .product-price-group .product-price-new, "
+        ".product-details .product-price-group .product-price",
         "h1",
     ),
     # Shows prices without GST.
-    "www.electronicscomp.com": ("#price_old", "h1"),
     "electronicscomp.com": ("#price_old", "h1"),
 }
 
@@ -174,7 +170,8 @@ def parse_product(html: bytes | str, url: str, selector: str = "") -> Product:
     Order: the user's CSS selector, a site preset, then structured data.
     """
     soup = BeautifulSoup(html, "html.parser")
-    preset_price, preset_name = SITE_PRESETS.get(urlsplit(url).hostname or "", ("", ""))
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    preset_price, preset_name = SITE_PRESETS.get(host, ("", ""))
     name = _text(soup, preset_name) if preset_name else ""
     name = name or _meta(soup, "og:title") or _text(soup, "h1") or _text(soup, "title")
 

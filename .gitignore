@@ -5,6 +5,8 @@ __pycache__/
 data/
 *.log
 node_modules/
+# Personal screenshots dropped in the project folder.
+/image*.png
 coverage/
 .coverage
 coverage.xml
