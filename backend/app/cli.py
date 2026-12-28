@@ -8,6 +8,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select
 
 from . import mail
+from .backup import backup
 from .config import get_settings
 from .db import PricePoint, Product, User, make_engine, make_session_factory, utcnow
 from .main import build_scheduler, create_app, migrate
@@ -53,6 +54,7 @@ def main() -> None:
     commands.add_parser("test-email", help="send a test message").add_argument("to")
     commands.add_parser("seed-sample", help="add made-up products to an account").add_argument("email")
     commands.add_parser("worker", help="run scheduled checks in their own process")
+    commands.add_parser("backup", help="copy the SQLite database to data/backups")
     args = parser.parse_args()
     settings = get_settings()
 
@@ -64,6 +66,9 @@ def main() -> None:
         engine = make_engine(settings.database_url)
         migrate(settings.database_url)
         seed(make_session_factory(engine), args.email)
+    if args.command == "backup":
+        path = backup(settings.database_url)
+        print(path or "Nothing to copy: not a SQLite file. Use pg_dump for PostgreSQL.")
     if args.command == "worker":
         from apscheduler.schedulers.blocking import BlockingScheduler
 

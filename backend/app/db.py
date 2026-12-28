@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import (
-    BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, event,
+    BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint, create_engine, event, false,
 )
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
@@ -73,6 +73,11 @@ class Product(Base):
     next_check_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     last_error: Mapped[str] = mapped_column(Text, default="")
     is_sample: Mapped[bool] = mapped_column(default=False)
+    out_of_stock: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # A large drop seen once, waiting for a second reading before it is believed.
+    pending_cents: Mapped[int | None] = mapped_column(BigInteger)
+    fail_count: Mapped[int] = mapped_column(default=0, server_default="0")
+    failure_mailed: Mapped[bool] = mapped_column(default=False, server_default=false())
     version: Mapped[int] = mapped_column(default=0)  # guards against concurrent checks
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 

@@ -15,6 +15,7 @@ from sqlalchemy import delete, text
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import auth, products
+from .backup import backup
 from .config import BACKEND_DIR, ROOT, Settings, get_settings
 from .db import EmailToken, LoginSession, make_engine, make_session_factory, utcnow
 from .security import RateLimiter
@@ -42,6 +43,8 @@ def build_scheduler(service: TrackerService, scheduler) -> None:
             db.execute(delete(EmailToken).where(EmailToken.expires_at < utcnow()))
 
     options = {"max_instances": 1, "coalesce": True, "misfire_grace_time": None}
+    scheduler.add_job(backup, "interval", hours=24, args=[service.settings.database_url],
+                      next_run_time=datetime.now().astimezone(), **options)
     scheduler.add_job(service.run_due_checks, "interval", minutes=1,
                       next_run_time=datetime.now().astimezone(), **options)
     scheduler.add_job(cleanup, "interval", hours=6, **options)

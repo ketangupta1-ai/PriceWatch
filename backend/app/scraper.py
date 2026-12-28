@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from collections import defaultdict
@@ -50,6 +51,7 @@ class Product:
     price_cents: int
     currency: str
     image_url: str = ""
+    in_stock: bool = True
 
 
 class Fetcher:
@@ -197,7 +199,28 @@ def parse_product(html: bytes | str, url: str, selector: str = "") -> Product:
         price_cents=cents,
         currency=currency.upper()[:3],
         image_url=_image(soup, url),
+        in_stock=_in_stock(soup),
     )
+
+
+_UNAVAILABLE = ("outofstock", "soldout", "discontinued", "oos")
+
+
+def _in_stock(soup: BeautifulSoup) -> bool:
+    """False only when the page's structured data says the item cannot be bought."""
+    value = ""
+    for data in _json_ld(soup):
+        offer = _offer_in(data)
+        if offer:
+            value = str(offer.get("availability") or "")
+            break
+    if not value:
+        element = soup.select_one('[itemprop="availability"]')
+        if element:
+            value = element.get("href") or element.get("content") or element.get_text(strip=True)
+        value = value or _meta(soup, "product:availability") or _meta(soup, "og:availability")
+    value = re.sub(r"[^a-z]", "", value.rsplit("/", 1)[-1].lower())
+    return value not in _UNAVAILABLE
 
 
 def _image(soup: BeautifulSoup, url: str) -> str:
@@ -219,15 +242,20 @@ def _meta(soup: BeautifulSoup, prop: str) -> str:
     return (element.get("content") or "").strip() if element else ""
 
 
-def _structured_price(soup: BeautifulSoup) -> tuple[str, str]:
+def _json_ld(soup: BeautifulSoup):
     for script in soup.find_all("script", type="application/ld+json"):
         try:
-            data = json.loads(script.string or "")
+            yield json.loads(script.string or "")
         except ValueError:
             continue
-        found = _offer_in(data)
-        if found:
-            return found
+
+
+def _structured_price(soup: BeautifulSoup) -> tuple[str, str]:
+    for data in _json_ld(soup):
+        offer = _offer_in(data)
+        if offer:
+            price = offer.get("price", offer.get("lowPrice"))
+            return str(price), str(offer.get("priceCurrency") or "")
 
     amount = _meta(soup, "product:price:amount") or _meta(soup, "og:price:amount")
     if amount:
@@ -243,7 +271,7 @@ def _structured_price(soup: BeautifulSoup) -> tuple[str, str]:
     return "", ""
 
 
-def _offer_in(node: object) -> tuple[str, str] | None:
+def _offer_in(node: object) -> dict | None:
     """Search JSON-LD for the first offer that carries a price."""
     if isinstance(node, list):
         children = node
@@ -252,7 +280,7 @@ def _offer_in(node: object) -> tuple[str, str] | None:
         if kind in ("Offer", "AggregateOffer"):
             price = node.get("price", node.get("lowPrice"))
             if price not in (None, ""):
-                return str(price), str(node.get("priceCurrency") or "")
+                return node
         children = [node[key] for key in ("@graph", "mainEntity", "offers") if key in node]
     else:
         return None

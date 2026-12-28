@@ -33,4 +33,8 @@ class NewProduct(BaseModel):
 
 
 class ProductChange(BaseModel):
-    target: str = Field(max_length=20)  # empty clears the target
+    """Only the fields sent are changed."""
+
+    target: str | None = Field(None, max_length=20)  # empty clears the target
+    name: str | None = Field(None, max_length=200)
+    selector: str | None = Field(None, max_length=300)  # empty means detect automatically
