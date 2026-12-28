@@ -1,5 +1,9 @@
 # PriceWatch
 
+[![CI](https://github.com/ketangupta1-ai/PriceWatch/actions/workflows/ci.yml/badge.svg)](https://github.com/ketangupta1-ai/PriceWatch/actions/workflows/ci.yml)
+[![Security](https://github.com/ketangupta1-ai/PriceWatch/actions/workflows/security.yml/badge.svg)](https://github.com/ketangupta1-ai/PriceWatch/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A multi-user price tracker. Paste a product link, choose the price you want to pay, and get an email when it drops.
 
 ![Overview screen](docs/screenshots/overview.png)
@@ -173,12 +177,20 @@ Two terminals, from the project folder:
 cd frontend; npm run dev            # http://localhost:5173, proxies /api
 ```
 
-Tests and build:
+All checks (lint, SQL lint, tests with coverage, build):
 
 ```powershell
-cd backend;  ..\.venv\Scripts\python.exe -m pytest     # no network, no email
-cd frontend; npm run build                             # type check and build
+.venv\Scripts\python.exe -m pip install --require-hashes -r backend\requirements-dev.lock
+.\scripts\check.ps1          # Linux or macOS: make setup && make check
 ```
+
+| Level | Tool | Where |
+|---|---|---|
+| Unit and integration | pytest | `backend/tests` (SQLite; PostgreSQL with `TEST_DATABASE_URL`) |
+| Data quality and migrations | SQL checks, Alembic, sqlfluff | [docs/DATA_QUALITY.md](docs/DATA_QUALITY.md) |
+| Front end | Vitest, Testing Library | `frontend/src/**/*.test.*` |
+| End to end | Playwright | `backend/tests/e2e`, run with `pytest -m e2e` after a build |
+| Lint and format | Ruff, Biome | `pyproject.toml`, `frontend/biome.json` |
 
 Database changes: edit `backend/app/db.py`, then in `backend` run
 `..\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "..."` and review the file.
@@ -188,12 +200,15 @@ Migrations run at start-up.
 backend/app/         main.py (app, security), auth.py, products.py (API), service.py (tracking, alerts),
                      scraper.py, net.py (network guard), backup.py, db.py, mail.py, config.py, cli.py
 backend/migrations/  Alembic
-backend/tests/       pytest
+backend/tests/       pytest, including e2e/
+backend/sql/checks/  data-quality queries
 frontend/src/        pages/, components/, api.ts
-docs/screenshots/    images in this file
+docs/                architecture, data quality, API examples, screenshots
+scripts/             check.ps1
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the tests and the front-end build on every push.
+GitHub Actions runs these checks plus a browser test and Docker build (`ci.yml`), scans for secrets and
+vulnerable dependencies (`security.yml`), and publishes a release for `v*` tags (`release.yml`).
 
 ## Deploy with Docker
 
@@ -256,3 +271,9 @@ including Amazon and Flipkart, forbid scraping.
 - Due products are checked one at a time, which suits hundreds of products, not many thousands.
 - Out-of-stock detection works only when a store puts availability in its page data.
 - A store's description is its own text; do not republish it.
+
+## Project documents
+
+[Architecture](docs/ARCHITECTURE.md) · [Data quality](docs/DATA_QUALITY.md) · [API examples](docs/API_EXAMPLES.md) ·
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) ·
+[Changelog](CHANGELOG.md) · [MIT License](LICENSE)

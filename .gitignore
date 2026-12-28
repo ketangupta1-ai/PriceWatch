@@ -5,4 +5,8 @@ __pycache__/
 data/
 *.log
 node_modules/
+coverage/
+.coverage
+coverage.xml
+.ruff_cache/
 frontend/dist/
