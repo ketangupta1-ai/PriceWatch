@@ -39,34 +39,70 @@ export function ProductsPage() {
       <div>
         <h1 className="text-2xl font-bold">Products</h1>
         <p className="mt-1 text-slate-500">
-          {shown.length === data.length ? `You are tracking ${data.length}.` : `Showing ${shown.length} of ${data.length}.`}
+          {shown.length === data.length
+            ? `You are tracking ${data.length}.`
+            : `Showing ${shown.length} of ${data.length}.`}
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter">
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">Filter</legend>
         {Object.entries(FILTERS).map(([key, [text, matches]]) => (
-          <button key={key} type="button" aria-pressed={filter === key}
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
             onClick={() => setParams(key === "all" ? {} : { show: key }, { replace: true })}
-            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium transition ${filter === key ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"}`}>
-            {text} <span className={filter === key ? "text-indigo-200" : "text-slate-400"}>{data.filter(matches).length}</span>
+            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium transition ${filter === key ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"}`}
+          >
+            {text}{" "}
+            <span className={filter === key ? "text-indigo-200" : "text-slate-400"}>
+              {data.filter(matches).length}
+            </span>
           </button>
         ))}
-      </div>
+      </fieldset>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <input className="input flex-1" type="search" placeholder="Search by name" aria-label="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select aria-label="Sort" className="input sm:w-48" value={sort} onChange={(e) => setSort(e.target.value)}>
-          {Object.entries(SORTS).map(([key, [text]]) => <option key={key} value={key}>{text}</option>)}
+        <input
+          className="input flex-1"
+          type="search"
+          placeholder="Search by name"
+          aria-label="Search by name"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          aria-label="Sort"
+          className="input sm:w-48"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+        >
+          {Object.entries(SORTS).map(([key, [text]]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
         </select>
       </div>
-      {shown.length === 0
-        ? (
-          <div className="card py-12 text-center text-slate-500">
-            <p>{data.length ? "Nothing matches. Clear the search or choose “All products”." : "No products yet."}</p>
-            {!data.length && <button className="btn btn-primary mt-4" onClick={openAdd}>+ Add product</button>}
-          </div>
-        )
-        : <div className="grid grid-cols-1 gap-5 md:grid-cols-2">{shown.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
+      {shown.length === 0 ? (
+        <div className="card py-12 text-center text-slate-500">
+          <p>
+            {data.length ? "Nothing matches. Clear the search or choose “All products”." : "No products yet."}
+          </p>
+          {!data.length && (
+            <button type="button" className="btn btn-primary mt-4" onClick={openAdd}>
+              + Add product
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {shown.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

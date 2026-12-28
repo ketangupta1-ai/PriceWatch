@@ -2,12 +2,18 @@ export function money(cents: number | null | undefined, currency: string): strin
   if (cents === null || cents === undefined) return "–";
   if (!currency) return (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2 });
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-GB", {
-    style: "currency", currency, currencyDisplay: "narrowSymbol",
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
   }).format(cents / 100);
 }
 
 export function storeName(url: string): string {
-  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
 }
 
 export const percent = (from: number, to: number) => (from ? ((to - from) / from) * 100 : 0);
@@ -21,4 +27,9 @@ export function ago(iso: string): string {
 }
 
 export const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });

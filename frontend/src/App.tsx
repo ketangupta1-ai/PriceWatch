@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { api, ApiError, type User } from "./api";
+import { ApiError, api, type User } from "./api";
 import { Layout } from "./components/Layout";
 import { Notice } from "./components/ui";
 import { AuthPage, VerifyPage } from "./pages/Auth";
@@ -13,7 +13,12 @@ export function App() {
   const me = useQuery({ queryKey: ["me"], queryFn: () => api<User>("/auth/me"), retry: false });
   if (me.isPending) return <p className="p-8 text-slate-500">Loading…</p>;
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
-  if (me.error && !signedOut) return <div className="p-8"><Notice tone="error">Cannot reach the server. {me.error.message}</Notice></div>;
+  if (me.error && !signedOut)
+    return (
+      <div className="p-8">
+        <Notice tone="error">Cannot reach the server. {me.error.message}</Notice>
+      </div>
+    );
   const user = signedOut ? null : me.data;
 
   return (
