@@ -63,6 +63,7 @@ class TrackerService:
             selector=selector,
             name=name.strip() or found.name,
             image_url=found.image_url,
+            description=found.description,
             currency=found.currency,
             target_cents=target,
             out_of_stock=not found.in_stock,
@@ -97,7 +98,7 @@ class TrackerService:
             found = parse_product(self.fetcher.fetch(url), url, selector)
             return self.apply_price(
                 product_id, found.price_cents, found.currency, found.image_url,
-                in_stock=found.in_stock,
+                in_stock=found.in_stock, description=found.description,
             )
         except ScrapeError as error:
             self._record_failure(product_id, str(error))
@@ -140,7 +141,7 @@ class TrackerService:
 
     def apply_price(
         self, product_id: int, price: int, currency: str, image_url: str = "", add_point: bool = True,
-        in_stock: bool = True,
+        in_stock: bool = True, description: str = "",
     ) -> str:
         for _ in range(3):  # retry if another process changed the product meanwhile
             with self.sessions.begin() as db:
@@ -159,6 +160,7 @@ class TrackerService:
                 healthy = dict(
                     currency=currency,
                     image_url=image_url or product.image_url,
+                    description=description or product.description,
                     last_checked_at=utcnow(),
                     next_check_at=self._next_check(),
                     last_error="",
@@ -265,6 +267,7 @@ class TrackerService:
             product.last_price_cents = found.price_cents
             product.currency = found.currency or product.currency
             product.image_url = found.image_url or product.image_url
+            product.description = found.description or product.description
             product.out_of_stock = not found.in_stock
             if product.target_cents is None:
                 product.alert_ref_cents = found.price_cents

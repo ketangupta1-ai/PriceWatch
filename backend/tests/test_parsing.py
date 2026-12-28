@@ -79,3 +79,13 @@ def test_call_for_price_is_not_read_from_hidden_data():
     <script type="application/ld+json">{"@type": "Offer", "price": "112505"}</script>"""
     with pytest.raises(ScrapeError):
         parse_product(html, "https://www.theitdepot.com/ram")
+
+
+def test_description_is_read_as_plain_text():
+    ld = ('<script type="application/ld+json">{"@graph":[{"@type":"Product",'
+          '"description":"<p>Fast   <b>SSD</b></p>","offers":{"@type":"Offer","price":"10"}}]}</script>')
+    assert parse_product(ld, "https://s.example/a").description == "Fast SSD"
+    meta = '<meta name="description" content="A good chair"><b class="p">10</b>'
+    assert parse_product(meta, "https://s.example/a", ".p").description == "A good chair"
+    long = '<meta property="og:description" content="%s"><b class="p">10</b>' % ("word " * 600)
+    assert len(parse_product(long, "https://s.example/a", ".p").description) <= 1501

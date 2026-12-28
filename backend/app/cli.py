@@ -13,6 +13,8 @@ from .config import get_settings
 from .db import PricePoint, Product, User, make_engine, make_session_factory, utcnow
 from .main import build_scheduler, create_app, migrate
 
+DESCRIPTIONS = {0: 'Over-ear wireless headphones with active noise cancelling, soft cushioned ear cups and about 30 hours of playback on one charge. A made-up product for trying out the app.', 1: 'Compact mechanical keyboard with tactile switches, a white backlight and a detachable USB-C cable. Works wired or over Bluetooth. A made-up product for trying out the app.', 2: 'Smart watch with a bright always-on screen, heart rate and sleep tracking, GPS and water resistance for swimming. A made-up product for trying out the app.', 3: '27-inch 4K monitor with an IPS panel, accurate colours, a height-adjustable stand and USB-C that charges a laptop. A made-up product for trying out the app.'}
+
 SAMPLES = [  # name, starting price, final/starting ratio, picture
     ("Wireless Headphones", 299900, 0.80, "headphones"),
     ("Mechanical Keyboard", 549900, 0.90, "keyboard"),
@@ -39,6 +41,7 @@ def seed(sessions, email: str) -> None:
                 user_id=user.id, url=f"https://example.com/sample/{index}",
                 name=f"{name} (sample)", currency="INR",
                 image_url=f"/assets/samples/{picture}.svg",
+                description=DESCRIPTIONS[index],
                 target_cents=int(start * 0.8) if index % 2 == 0 else None,
                 alert_ref_cents=None, last_price_cents=prices[-1], next_check_at=now,
                 is_sample=True,

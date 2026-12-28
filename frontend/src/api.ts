@@ -13,6 +13,8 @@ export interface AlertItem {
 }
 
 export interface ProductDetail extends Product {
+  // Absent until the server has been restarted on the version that sends them.
+  description?: string;
   history: { at: string; price: number }[];
   alerts: AlertItem[];
 }

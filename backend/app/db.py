@@ -64,6 +64,7 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(200))
     selector: Mapped[str] = mapped_column(String(300), default="")
     image_url: Mapped[str] = mapped_column(String(2000), default="")
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
     currency: Mapped[str] = mapped_column(String(3), default="")
     target_cents: Mapped[int | None] = mapped_column(BigInteger)
     # With a target: price of the last alert. Without: price a drop is measured from.

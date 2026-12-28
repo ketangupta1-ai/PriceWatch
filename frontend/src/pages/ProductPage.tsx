@@ -5,7 +5,7 @@ import { api, type ProductDetail } from "../api";
 import { AlertList } from "../components/AlertList";
 import { SelectorHelp } from "../components/HowItWorks";
 import { ChangeBadge, Notice, ProductImage, TargetBadge } from "../components/ui";
-import { ago, money } from "../format";
+import { ago, money, percent, storeName } from "../format";
 import { explain } from "../help";
 
 const PriceChart = lazy(() => import("../components/PriceChart"));
@@ -16,6 +16,15 @@ export function ProductPage() {
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!data) return <p className="text-slate-500">Loading…</p>;
   return <Detail key={data.id} product={data} />;
+}
+
+/** One sentence on whether this is a good moment to buy. */
+function verdict(p: ProductDetail): string {
+  if (p.out_of_stock) return "Out of stock right now. We will keep watching.";
+  if (p.target !== null && p.price <= p.target) return "It has reached your price. A good time to buy.";
+  if (p.lowest === p.highest) return "The price has not changed since you started tracking it.";
+  if (p.price <= p.lowest) return "This is the lowest price we have seen.";
+  return `${percent(p.lowest, p.price).toFixed(1)}% above the lowest price we have seen (${money(p.lowest, p.currency)}).`;
 }
 
 function Detail({ product: p }: { product: ProductDetail }) {
@@ -48,30 +57,44 @@ function Detail({ product: p }: { product: ProductDetail }) {
       {p.confirming !== null && <Notice>Confirming a big drop to {money(p.confirming, p.currency)}. We will check again shortly.</Notice>}
       {p.is_sample && <Notice>This is made-up sample data for exploring the app.</Notice>}
 
-      <section className="card flex flex-col gap-6 p-5 sm:flex-row">
-        <ProductImage src={p.image_url} name={p.name} className="h-48 w-full shrink-0 rounded-xl sm:w-48" />
-        <div className="min-w-0 flex-1 space-y-3">
+      <section className="card grid grid-cols-1 overflow-hidden md:grid-cols-2">
+        <ProductImage src={p.image_url} name={p.name} className="h-72 md:h-full md:min-h-96" />
+        <div className="min-w-0 space-y-4 p-6">
+          <div className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{p.is_sample ? "Sample data" : storeName(p.url)}</div>
           <h1 className="text-2xl font-bold">{p.name}</h1>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-4xl font-bold">{money(p.price, p.currency)}</span>
+            {p.price < p.first_price && <span className="text-lg text-slate-400 line-through">{money(p.first_price, p.currency)}</span>}
             <ChangeBadge from={p.first_price} to={p.price} />
             <TargetBadge price={p.price} target={p.target} currency={p.currency} />
           </div>
-          <p className="text-sm text-slate-500">
-            {p.is_sample ? "Sample data" : <>Checked {ago(p.last_checked_at)} · <a className="text-indigo-600 underline" href={p.url} target="_blank" rel="noopener noreferrer">Open product page</a></>}
-          </p>
+          <p className="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">{verdict(p)}</p>
+          {!p.is_sample && <p className="text-sm text-slate-500">Checked {ago(p.last_checked_at)}</p>}
           <div className="flex flex-wrap gap-2">
-            {!p.is_sample && <button className="btn btn-primary" disabled={check.isPending} onClick={() => check.mutate()}>{check.isPending ? "Checking…" : "Check now"}</button>}
+            {!p.is_sample && <a className="btn btn-primary" href={p.url} target="_blank" rel="noopener noreferrer">View at the store ↗</a>}
+            {!p.is_sample && <button className="btn btn-secondary" disabled={check.isPending} onClick={() => check.mutate()}>{check.isPending ? "Checking…" : "Check now"}</button>}
             <button className="btn btn-danger" onClick={() => confirm("Remove this product and its history?") && remove.mutate()}>Remove</button>
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-4">
-        {([["Lowest", p.lowest], ["Highest", p.highest], ["First seen", p.first_price]] as const).map(([label, value]) => (
+      <section className="card p-6">
+        <h2 className="font-bold">About this product</h2>
+        <p className="mt-2 max-w-3xl leading-relaxed whitespace-pre-line text-slate-700">
+          {p.description || (p.is_sample ? "No description for this sample."
+            : "No description yet. Press “Check now” to read it from the store. Some stores do not provide one.")}
+        </p>
+        {p.description && !p.is_sample && <p className="mt-2 text-xs text-slate-400">As written by {storeName(p.url)}.</p>}
+      </section>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[["Lowest", money(p.lowest, p.currency)], ["Highest", money(p.highest, p.currency)],
+          ["First seen", money(p.first_price, p.currency)],
+          ["Tracking since", new Date(p.history[0]?.at ?? p.last_checked_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })],
+        ].map(([label, value]) => (
           <div key={label} className="card p-4">
             <div className="text-sm text-slate-500">{label}</div>
-            <div className="text-lg font-bold sm:text-2xl">{money(value, p.currency)}</div>
+            <div className="text-lg font-bold sm:text-2xl">{value}</div>
           </div>
         ))}
       </div>

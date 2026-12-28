@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { api, type Product } from "../api";
 import { ProductCard } from "../components/ProductCard";
 import { Notice } from "../components/ui";
@@ -20,32 +21,52 @@ const FILTERS: Record<string, [string, (p: Product) => boolean]> = {
 };
 
 export function ProductsPage() {
+  const { openAdd } = useOutletContext<{ openAdd: () => void }>();
   const { data, error } = useQuery({ queryKey: ["products"], queryFn: () => api<Product[]>("/products") });
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
-  const [filter, setFilter] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("show") ?? "";
+  const filter = Object.hasOwn(FILTERS, asked) ? asked : "all";
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!data) return <p className="text-slate-500">Loading…</p>;
   const shown = data
     .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()) && FILTERS[filter][1](p))
     .sort(SORTS[sort][1]);
-  const select = (label: string, value: string, set: (v: string) => void, options: Record<string, [string, unknown]>) => (
-    <select aria-label={label} className="input sm:w-48" value={value} onChange={(e) => set(e.target.value)}>
-      {Object.entries(options).map(([key, [text]]) => <option key={key} value={key}>{text}</option>)}
-    </select>
-  );
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Products <span className="text-slate-400">({shown.length})</span></h1>
+      <div>
+        <h1 className="text-2xl font-bold">Products</h1>
+        <p className="mt-1 text-slate-500">
+          {shown.length === data.length ? `You are tracking ${data.length}.` : `Showing ${shown.length} of ${data.length}.`}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter">
+        {Object.entries(FILTERS).map(([key, [text, matches]]) => (
+          <button key={key} type="button" aria-pressed={filter === key}
+            onClick={() => setParams(key === "all" ? {} : { show: key }, { replace: true })}
+            className={`cursor-pointer rounded-full border px-4 py-1.5 text-sm font-medium transition ${filter === key ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"}`}>
+            {text} <span className={filter === key ? "text-indigo-200" : "text-slate-400"}>{data.filter(matches).length}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <input className="input flex-1" type="search" placeholder="Search by name" aria-label="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} />
-        {select("Filter", filter, setFilter, FILTERS)}
-        {select("Sort", sort, setSort, SORTS)}
+        <select aria-label="Sort" className="input sm:w-48" value={sort} onChange={(e) => setSort(e.target.value)}>
+          {Object.entries(SORTS).map(([key, [text]]) => <option key={key} value={key}>{text}</option>)}
+        </select>
       </div>
       {shown.length === 0
-        ? <p className="py-12 text-center text-slate-500">{data.length ? "Nothing matches. Clear the search or choose “All products”." : "No products yet. Use “+ Add product” above."}</p>
-        : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
+        ? (
+          <div className="card py-12 text-center text-slate-500">
+            <p>{data.length ? "Nothing matches. Clear the search or choose “All products”." : "No products yet."}</p>
+            {!data.length && <button className="btn btn-primary mt-4" onClick={openAdd}>+ Add product</button>}
+          </div>
+        )
+        : <div className="grid grid-cols-1 gap-5 md:grid-cols-2">{shown.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
     </>
   );
 }

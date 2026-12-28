@@ -175,6 +175,7 @@ def add_product(body: NewProduct, request: Request, user: User = Depends(current
 def get_product(product_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     product = _owned(db, user, product_id)
     return _summary(product, _stats(db, Product.id == product_id)) | {
+        "description": product.description,
         "history": [{"at": p.checked_at, "price": p.price_cents} for p in product.points[-2000:]],
         "alerts": _alerts(db, user, Product.id == product_id),
     }

@@ -6,6 +6,10 @@ export function money(cents: number | null | undefined, currency: string): strin
   }).format(cents / 100);
 }
 
+export function storeName(url: string): string {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; }
+}
+
 export const percent = (from: number, to: number) => (from ? ((to - from) / from) * 100 : 0);
 
 export function ago(iso: string): string {

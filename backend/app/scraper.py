@@ -52,6 +52,7 @@ class Product:
     currency: str
     image_url: str = ""
     in_stock: bool = True
+    description: str = ""
 
 
 class Fetcher:
@@ -200,7 +201,44 @@ def parse_product(html: bytes | str, url: str, selector: str = "") -> Product:
         currency=currency.upper()[:3],
         image_url=_image(soup, url),
         in_stock=_in_stock(soup),
+        description=_description(soup),
     )
+
+
+MAX_DESCRIPTION = 1500
+
+
+def _description(soup: BeautifulSoup) -> str:
+    """The store's own words about the product, as plain text."""
+    raw = ""
+    for data in _json_ld(soup):
+        raw = _product_description(data)
+        if raw:
+            break
+    if not raw:
+        element = soup.find("meta", attrs={"name": "description"})
+        raw = _meta(soup, "og:description") or (element.get("content") if element else "") or ""
+    # Some stores put HTML, sometimes escaped, inside these fields.
+    for _ in range(2):
+        if "<" in raw or "&" in raw:
+            raw = BeautifulSoup(raw, "html.parser").get_text(" ")
+    text = " ".join(raw.split())
+    if len(text) <= MAX_DESCRIPTION:
+        return text
+    return text[:MAX_DESCRIPTION].rsplit(" ", 1)[0] + "\u2026"
+
+
+def _product_description(node: object) -> str:
+    if isinstance(node, dict):
+        if node.get("@type") == "Product" and isinstance(node.get("description"), str):
+            return node["description"]
+        node = [node[key] for key in ("@graph", "mainEntity") if key in node]
+    if isinstance(node, list):
+        for child in node:
+            found = _product_description(child)
+            if found:
+                return found
+    return ""
 
 
 _UNAVAILABLE = ("outofstock", "soldout", "discontinued", "oos")
