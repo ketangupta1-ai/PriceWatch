@@ -191,7 +191,6 @@ backend/migrations/  Alembic
 backend/tests/       pytest
 frontend/src/        pages/, components/, api.ts
 docs/screenshots/    images in this file
-legacy/v1/           the first single-user Flask version, kept for reference
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the tests and the front-end build on every push.
