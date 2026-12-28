@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not email_configured %}
+  <div class="flash error">Email is not set up, so alerts are only logged. See <code>.env.example</code>.</div>
+{% endif %}
+
+<section>
+  <h2>Track a product</h2>
+  <form class="row" method="post" action="{{ url_for('add') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="url" name="url" placeholder="Product page URL" required aria-label="Product page URL">
+    <input name="name" placeholder="Name (optional)" aria-label="Name">
+    <input name="target" placeholder="Target price (optional)" inputmode="decimal" aria-label="Target price">
+    <input name="selector" placeholder="CSS selector (optional)" aria-label="CSS selector">
+    <button>Add</button>
+  </form>
+  <div class="muted">Only pages allowed by the site's robots.txt are fetched. Also check the site's terms of use.</div>
+</section>
+
+<section>
+  <h2>Tracked products</h2>
+  {% if products %}
+    <table>
+      <tr><th>Product</th><th>Price</th><th>Target</th><th>Last checked</th></tr>
+      {% for p in products %}
+        <tr>
+          <td>
+            <a href="{{ url_for('product', product_id=p.id) }}">{{ p.name }}</a>
+            {% if p.last_error %}<div class="error-text">{{ p.last_error }}</div>{% endif %}
+          </td>
+          <td>{{ p.last_price_cents|price(p.currency) }}</td>
+          <td>{{ p.target_cents|price(p.currency) }}</td>
+          <td>{{ p.last_checked_at|local }}</td>
+        </tr>
+      {% endfor %}
+    </table>
+    <form method="post" action="{{ url_for('check_all') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p><button>Check all now</button></p>
+    </form>
+  {% else %}
+    <p class="muted">Nothing tracked yet.</p>
+  {% endif %}
+</section>
+
+{% if alerts %}
+<section>
+  <h2>Recent alerts</h2>
+  <table>
+    <tr><th>When</th><th>Product</th><th>Was</th><th>Now</th><th>Email</th></tr>
+    {% for a in alerts %}
+      <tr>
+        <td>{{ a.created_at|local }}</td>
+        <td>{{ a.name }}</td>
+        <td>{{ a.old_cents|price(a.currency) }}</td>
+        <td>{{ a.new_cents|price(a.currency) }}</td>
+        <td>{{ {"sent": "sent", "logged": "not set up", "failed": "failed, will retry"}[a.status] }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}
