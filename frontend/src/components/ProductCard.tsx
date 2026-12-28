@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Product } from "../api";
 import { ago, money } from "../format";
+import { explain } from "../help";
 import { ChangeBadge, ProductImage, Sparkline, TargetBadge } from "./ui";
 
 export function ProductCard({ product: p }: { product: Product }) {
@@ -15,10 +16,12 @@ export function ProductCard({ product: p }: { product: Product }) {
         </div>
         <Sparkline values={p.trend} />
         <div className="flex items-center justify-between text-xs text-slate-500">
-          <TargetBadge price={p.price} target={p.target} currency={p.currency} />
+          {p.out_of_stock
+            ? <span className="rounded-full bg-slate-200 px-2 py-0.5 font-semibold text-slate-700">Out of stock</span>
+            : <TargetBadge price={p.price} target={p.target} currency={p.currency} />}
           <span className="ml-auto">{p.is_sample ? "Sample data" : `Checked ${ago(p.last_checked_at)}`}</span>
         </div>
-        {p.last_error && <p className="text-xs text-rose-600">Last check failed: {p.last_error}</p>}
+        {p.last_error && <p className="text-xs text-rose-600">{explain(p.last_error)}</p>}
       </div>
     </Link>
   );

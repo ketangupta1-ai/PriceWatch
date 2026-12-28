@@ -13,9 +13,10 @@ const SORTS: Record<string, [string, (a: Product, b: Product) => number]> = {
 };
 const FILTERS: Record<string, [string, (p: Product) => boolean]> = {
   all: ["All products", () => true],
-  target: ["At target", (p) => p.target !== null && p.price <= p.target],
+  target: ["At your price", (p) => !p.out_of_stock && p.target !== null && p.price <= p.target],
   dropped: ["Price dropped", (p) => p.price < p.first_price],
-  failing: ["Failing", (p) => p.last_error !== ""],
+  stock: ["Out of stock", (p) => p.out_of_stock],
+  failing: ["Needs attention", (p) => p.last_error !== ""],
 };
 
 export function ProductsPage() {
@@ -43,7 +44,7 @@ export function ProductsPage() {
         {select("Sort", sort, setSort, SORTS)}
       </div>
       {shown.length === 0
-        ? <p className="py-12 text-center text-slate-500">No products match.</p>
+        ? <p className="py-12 text-center text-slate-500">{data.length ? "Nothing matches. Clear the search or choose “All products”." : "No products yet. Use “+ Add product” above."}</p>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
     </>
   );

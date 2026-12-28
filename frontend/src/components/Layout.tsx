@@ -34,6 +34,7 @@ export function Layout({ user }: { user: User }) {
           <nav className="flex gap-1">
             <NavLink to="/" end className={tab}>Overview</NavLink>
             <NavLink to="/products" className={tab}>Products</NavLink>
+            <NavLink to="/help" className={tab}>Help</NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add product</button>

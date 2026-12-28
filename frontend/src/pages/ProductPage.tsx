@@ -3,8 +3,10 @@ import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type ProductDetail } from "../api";
 import { AlertList } from "../components/AlertList";
+import { SelectorHelp } from "../components/HowItWorks";
 import { ChangeBadge, Notice, ProductImage, TargetBadge } from "../components/ui";
 import { ago, money } from "../format";
+import { explain } from "../help";
 
 const PriceChart = lazy(() => import("../components/PriceChart"));
 
@@ -29,15 +31,21 @@ function Detail({ product: p }: { product: ProductDetail }) {
   });
   const failure = check.error ?? save.error ?? remove.error;
   const submit = (event: FormEvent) => { event.preventDefault(); save.mutate(); };
-  const note = { sent: " Alert email sent.", logged: " Alert logged.", failed: " The alert email failed." }[check.data?.alert ?? ""] ?? "";
+  const note = {
+    sent: " Alert email sent.", logged: " Alert logged.", failed: " The alert email failed.",
+    confirming: " That is a big drop, so we will read it once more before alerting you.",
+    out_of_stock: " The store says it is out of stock.",
+  }[check.data?.alert ?? ""] ?? "";
 
   return (
     <>
       <Link to="/products" className="text-sm text-slate-500 hover:text-indigo-700">← All products</Link>
-      {failure && <Notice tone="error">{failure.message}</Notice>}
+      {failure && <Notice tone="error">{explain(failure.message)}</Notice>}
       {check.isSuccess && <Notice tone="success">Price checked.{note}</Notice>}
-      {save.isSuccess && <Notice tone="success">Target saved.</Notice>}
-      {p.last_error && <Notice tone="warn">Last check failed: {p.last_error}</Notice>}
+      {save.isSuccess && <Notice tone="success">Your price is saved.</Notice>}
+      {p.last_error && <Notice tone="warn">{explain(p.last_error)}</Notice>}
+      {p.out_of_stock && <Notice tone="warn">Out of stock at the store. The price shown is the last one you could buy it at.</Notice>}
+      {p.confirming !== null && <Notice>Confirming a big drop to {money(p.confirming, p.currency)}. We will check again shortly.</Notice>}
       {p.is_sample && <Notice>This is made-up sample data for exploring the app.</Notice>}
 
       <section className="card flex flex-col gap-6 p-5 sm:flex-row">
@@ -72,16 +80,57 @@ function Detail({ product: p }: { product: ProductDetail }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <form onSubmit={submit} className="card space-y-3 p-5">
-          <h2 className="font-bold">Target price</h2>
+          <h2 className="font-bold">Your price</h2>
           <p className="text-sm text-slate-500">We email you when the price reaches it. Leave empty to be told about any drop.</p>
-          <input className="input" inputMode="decimal" aria-label="Target price" value={target} onChange={(e) => setTarget(e.target.value)} />
-          <button className="btn btn-secondary w-full" disabled={save.isPending}>Save</button>
+          <div className="flex gap-2">
+            {[5, 10, 20].map((off) => (
+              <button key={off} type="button" className="btn btn-secondary flex-1 px-2" onClick={() => setTarget((Math.floor(p.price * (1 - off / 100) / 100)).toString())}>
+                {off}% less
+              </button>
+            ))}
+          </div>
+          <input className="input" inputMode="decimal" aria-label="Your price" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <button className="btn btn-primary w-full" disabled={save.isPending}>Save</button>
         </form>
         <section className="card p-5 lg:col-span-2">
           <h2 className="font-bold">Alerts</h2>
           <AlertList alerts={p.alerts} />
         </section>
       </div>
+
+      <EditDetails product={p} />
     </>
+  );
+}
+
+function EditDetails({ product: p }: { product: ProductDetail }) {
+  const client = useQueryClient();
+  const [name, setName] = useState(p.name);
+  const [selector, setSelector] = useState(p.selector);
+  const save = useMutation({
+    mutationFn: () => api(`/products/${p.id}`, "PATCH", p.is_sample ? { name } : { name, selector }),
+    onSuccess: () => client.invalidateQueries(),
+  });
+  const submit = (event: FormEvent) => { event.preventDefault(); save.mutate(); };
+  return (
+    <details className="card p-5">
+      <summary className="cursor-pointer font-bold">Edit name or fix the price reading</summary>
+      <form onSubmit={submit} className="mt-4 max-w-lg space-y-3">
+        <label className="block"><span className="label">Name</span>
+          <input className="input" required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        {!p.is_sample && (
+          <>
+            <label className="block"><span className="label">Price selector (leave empty to detect it)</span>
+              <input className="input" maxLength={300} value={selector} onChange={(e) => setSelector(e.target.value)} />
+            </label>
+            <SelectorHelp />
+          </>
+        )}
+        {save.error && <Notice tone="error">{explain(save.error.message)}</Notice>}
+        {save.isSuccess && <Notice tone="success">Saved.</Notice>}
+        <button className="btn btn-secondary" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save changes"}</button>
+      </form>
+    </details>
   );
 }

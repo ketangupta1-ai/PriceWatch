@@ -52,6 +52,6 @@ export function ProductImage({ src, name, className }: { src: string; name: stri
 export function TargetBadge({ price, target, currency }: { price: number; target: number | null; currency: string }) {
   if (target === null) return null;
   return price <= target
-    ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">Target reached</span>
-    : <span className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-500">Target {money(target, currency)}</span>;
+    ? <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">At your price</span>
+    : <span className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-500">Your price {money(target, currency)}</span>;
 }

@@ -4,6 +4,7 @@ export interface Product {
   id: number; name: string; url: string; image_url: string; currency: string;
   price: number; first_price: number; lowest: number; highest: number; target: number | null;
   trend: number[]; last_checked_at: string; last_error: string; is_sample: boolean;
+  selector: string; out_of_stock: boolean; confirming: number | null;
 }
 
 export interface AlertItem {

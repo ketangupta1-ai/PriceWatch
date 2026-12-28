@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router-dom";
 import { api, type Overview, type Product } from "../api";
 import { AlertList } from "../components/AlertList";
+import { HowItWorks, StoreList } from "../components/HowItWorks";
 import { ProductCard } from "../components/ProductCard";
 import { Notice } from "../components/ui";
 import { money, percent } from "../format";
@@ -17,18 +18,19 @@ export function OverviewPage() {
 
   if (o.tracked === 0) {
     return (
-      <div className="card mx-auto max-w-xl p-10 text-center">
-        <h1 className="text-2xl font-bold">Track your first product</h1>
-        <p className="mt-2 text-slate-600">Paste a product page link. We check the price for you and email you when it drops.</p>
-        <button className="btn btn-primary mt-6" onClick={openAdd}>+ Add product</button>
-        <p className="mt-4 text-xs text-slate-500">Want to try it safely? Use a book page from books.toscrape.com.</p>
+      <div className="mx-auto max-w-3xl space-y-6 py-6 text-center">
+        <h1 className="text-3xl font-bold">Track your first product</h1>
+        <p className="text-slate-600">Three steps, and you can stop checking prices yourself.</p>
+        <HowItWorks />
+        <button className="btn btn-primary px-6 py-3 text-base" onClick={openAdd}>+ Add your first product</button>
+        <StoreList />
       </div>
     );
   }
   const savings = o.savings.map((s) => money(s.amount, s.currency)).join(" + ") || "–";
   const stats = [
-    ["Products tracked", o.tracked, o.failing ? `${o.failing} failing to update` : "All updating"],
-    ["At target price", o.at_target, "Ready to buy"],
+    ["Products tracked", o.tracked, o.failing ? `${o.failing} need your attention` : "All up to date"],
+    ["At target price", o.at_target, "Good time to buy"],
     ["Price drop alerts", o.alerts_this_week, "Last 7 days"],
     ["Cheaper than first seen", savings, "Total difference"],
   ];

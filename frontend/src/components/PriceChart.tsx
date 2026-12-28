@@ -51,7 +51,7 @@ export default function PriceChart({ product }: { product: ProductDetail }) {
               <Tooltip labelFormatter={(at) => dateTime(new Date(Number(at)).toISOString())} formatter={(v) => [money(Number(v), product.currency), "Price"]} />
               {product.target !== null && (
                 <ReferenceLine y={product.target} stroke="#059669" strokeDasharray="6 4"
-                  label={{ value: `Target ${money(product.target, product.currency)}`, position: "insideTopRight", fill: "#059669", fontSize: 12 }} />
+                  label={{ value: `Your price ${money(product.target, product.currency)}`, position: "insideTopRight", fill: "#059669", fontSize: 12 }} />
               )}
               <Area type="stepAfter" dataKey="price" stroke="#4f46e5" strokeWidth={2} fill="url(#fill)" dot={data.length < 3} isAnimationActive={false} />
             </AreaChart>

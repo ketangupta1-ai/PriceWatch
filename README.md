@@ -26,6 +26,18 @@ cd backend
 ..\.venv\Scripts\python.exe -m app.cli seed-sample you@example.com
 ```
 
+## How alerts behave
+
+- No alert while the page's structured data says the item is out of stock.
+- A fall of more than 40% is read again about five minutes later before you are told.
+- A failing page is retried less and less often (up to once a day). After 5 failures in a row you get one email.
+
+## Backups
+
+The SQLite database is copied to `data/backups/` at start-up and daily, keeping 7. To do it by hand, run
+`..\.venv\Scripts\python.exe -m app.cli backup` in `backend`. The copies are on the same disk, so copy
+them elsewhere if the history matters. PostgreSQL is not covered: use `pg_dump`.
+
 ## Develop
 
 Two terminals, from the project folder:
@@ -57,7 +69,7 @@ The app listens on `127.0.0.1:8000`. Before exposing it:
 - Put an HTTPS reverse proxy (Caddy, nginx) in front and set `APP_URL=https://your.domain`. That marks the cookie secure and allows that host name.
 - Set `FORWARDED_ALLOW_IPS` to the proxy's address, so rate limits see real client IPs.
 - Run one app process. To run checks separately, set `RUN_SCHEDULER=false` and start `python -m app.cli worker`.
-- Back up the database.
+- Back up the database (see Backups).
 
 ## Layout
 

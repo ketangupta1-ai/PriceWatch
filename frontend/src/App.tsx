@@ -4,6 +4,7 @@ import { api, ApiError, type User } from "./api";
 import { Layout } from "./components/Layout";
 import { Notice } from "./components/ui";
 import { AuthPage, VerifyPage } from "./pages/Auth";
+import { HelpPage } from "./pages/Help";
 import { OverviewPage } from "./pages/Overview";
 import { ProductPage } from "./pages/ProductPage";
 import { ProductsPage } from "./pages/Products";
@@ -24,6 +25,7 @@ export function App() {
           <Route path="/" element={<OverviewPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:id" element={<ProductPage />} />
+          <Route path="/help" element={<HelpPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       ) : (
